@@ -5,6 +5,8 @@ package security
 import (
 	"fmt"
 	"syscall"
+
+	"golang.org/x/sys/unix"
 )
 
 // MountReadOnly remounts the given path as read-only using MS_REMOUNT|MS_RDONLY|MS_BIND.
@@ -43,10 +45,10 @@ func MountProcSecure(path string) error {
 // NoNewPrivileges sets the PR_SET_NO_NEW_PRIVS flag on the calling process.
 // This prevents the process from gaining privileges via execve.
 func NoNewPrivileges() error {
-	_, _, errno := syscall.Syscall(
+	_, _, errno := unix.Syscall6(
 		syscall.SYS_PRCTL,
-		uintptr(syscall.PR_SET_NO_NEW_PRIVS),
-		1, 0, 0, 0,
+		uintptr(unix.PR_SET_NO_NEW_PRIVS),
+		1, 0, 0, 0, 0,
 	)
 	if errno != 0 {
 		return fmt.Errorf("failed to set PR_SET_NO_NEW_PRIVS: %v", errno)

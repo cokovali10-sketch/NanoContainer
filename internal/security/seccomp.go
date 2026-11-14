@@ -8,6 +8,8 @@ import (
 	"os"
 	"syscall"
 	"unsafe"
+
+	"golang.org/x/sys/unix"
 )
 
 // SeccompProfile represents a seccomp filter configuration.
@@ -183,19 +185,19 @@ func addSeccompRule(arch, syscallNum, action int, args []Arg) error {
 func buildSimpleBPF(arch, syscallNum, action int) []syscall.SockFilter {
 	return []syscall.SockFilter{
 		// Load architecture
-		{Op: syscall.BPF_LD | syscall.BPF_W | syscall.BPF_ABS, Jt: 0, Jf: 0, K: 0},
+		{Code: syscall.BPF_LD | syscall.BPF_W | syscall.BPF_ABS, Jt: 0, Jf: 0, K: 0},
 		// Check architecture
-		{Op: syscall.BPF_JMP | syscall.BPF_JEQ | syscall.BPF_K, Jt: 1, Jf: 0, K: uint32(arch)},
+		{Code: syscall.BPF_JMP | syscall.BPF_JEQ | syscall.BPF_K, Jt: 1, Jf: 0, K: uint32(arch)},
 		// Mismatch: allow
-		{Op: syscall.BPF_RET | syscall.BPF_K, Jt: 0, Jf: 0, K: uint32(actionAllowRet())},
+		{Code: syscall.BPF_RET | syscall.BPF_K, Jt: 0, Jf: 0, K: uint32(actionAllowRet())},
 		// Load syscall number
-		{Op: syscall.BPF_LD | syscall.BPF_W | syscall.BPF_ABS, Jt: 0, Jf: 0, K: 4},
+		{Code: syscall.BPF_LD | syscall.BPF_W | syscall.BPF_ABS, Jt: 0, Jf: 0, K: 4},
 		// Check syscall number
-		{Op: syscall.BPF_JMP | syscall.BPF_JEQ | syscall.BPF_K, Jt: 1, Jf: 0, K: uint32(syscallNum)},
+		{Code: syscall.BPF_JMP | syscall.BPF_JEQ | syscall.BPF_K, Jt: 1, Jf: 0, K: uint32(syscallNum)},
 		// Mismatch: allow
-		{Op: syscall.BPF_RET | syscall.BPF_K, Jt: 0, Jf: 0, K: uint32(actionAllowRet())},
+		{Code: syscall.BPF_RET | syscall.BPF_K, Jt: 0, Jf: 0, K: uint32(actionAllowRet())},
 		// Match: apply rule action
-		{Op: syscall.BPF_RET | syscall.BPF_K, Jt: 0, Jf: 0, K: uint32(action)},
+		{Code: syscall.BPF_RET | syscall.BPF_K, Jt: 0, Jf: 0, K: uint32(action)},
 	}
 }
 
@@ -203,17 +205,17 @@ func buildSimpleBPF(arch, syscallNum, action int) []syscall.SockFilter {
 func buildBPFWithArgs(arch, syscallNum, action int, args []Arg) []syscall.SockFilter {
 	prog := []syscall.SockFilter{
 		// Load architecture
-		{Op: syscall.BPF_LD | syscall.BPF_W | syscall.BPF_ABS, Jt: 0, Jf: 0, K: 0},
+		{Code: syscall.BPF_LD | syscall.BPF_W | syscall.BPF_ABS, Jt: 0, Jf: 0, K: 0},
 		// Check architecture
-		{Op: syscall.BPF_JMP | syscall.BPF_JEQ | syscall.BPF_K, Jt: 1, Jf: 0, K: uint32(arch)},
+		{Code: syscall.BPF_JMP | syscall.BPF_JEQ | syscall.BPF_K, Jt: 1, Jf: 0, K: uint32(arch)},
 		// Mismatch: allow
-		{Op: syscall.BPF_RET | syscall.BPF_K, Jt: 0, Jf: 0, K: uint32(actionAllowRet())},
+		{Code: syscall.BPF_RET | syscall.BPF_K, Jt: 0, Jf: 0, K: uint32(actionAllowRet())},
 		// Load syscall number
-		{Op: syscall.BPF_LD | syscall.BPF_W | syscall.BPF_ABS, Jt: 0, Jf: 0, K: 4},
+		{Code: syscall.BPF_LD | syscall.BPF_W | syscall.BPF_ABS, Jt: 0, Jf: 0, K: 4},
 		// Check syscall number
-		{Op: syscall.BPF_JMP | syscall.BPF_JEQ | syscall.BPF_K, Jt: 0, Jf: 1, K: uint32(syscallNum)},
+		{Code: syscall.BPF_JMP | syscall.BPF_JEQ | syscall.BPF_K, Jt: 0, Jf: 1, K: uint32(syscallNum)},
 		// Syscall mismatch: allow
-		{Op: syscall.BPF_RET | syscall.BPF_K, Jt: 0, Jf: 0, K: uint32(actionAllowRet())},
+		{Code: syscall.BPF_RET | syscall.BPF_K, Jt: 0, Jf: 0, K: uint32(actionAllowRet())},
 	}
 
 	// Add argument checks. Argument offsets: arch(0) + num(4) + arg0(16) + arg1(24) + ...
@@ -226,17 +228,17 @@ func buildBPFWithArgs(arch, syscallNum, action int, args []Arg) []syscall.SockFi
 		}
 		// Load argument value
 		prog = append(prog, syscall.SockFilter{
-			Op: syscall.BPF_LD | syscall.BPF_W | syscall.BPF_ABS, Jt: 0, Jf: 0, K: argOffset,
+			Code: syscall.BPF_LD | syscall.BPF_W | syscall.BPF_ABS, Jt: 0, Jf: 0, K: argOffset,
 		})
 		// Compare
 		prog = append(prog, syscall.SockFilter{
-			Op: syscall.BPF_JMP | op | syscall.BPF_K, Jt: 1, Jf: 0, K: uint32(arg.Value),
+			Code: uint16(syscall.BPF_JMP | op | syscall.BPF_K), Jt: 1, Jf: 0, K: uint32(arg.Value),
 		})
 	}
 
 	// If all checks passed: apply the action
 	prog = append(prog, syscall.SockFilter{
-		Op: syscall.BPF_RET | syscall.BPF_K, Jt: 0, Jf: 0, K: uint32(action),
+		Code: syscall.BPF_RET | syscall.BPF_K, Jt: 0, Jf: 0, K: uint32(action),
 	})
 
 	return prog
@@ -384,9 +386,9 @@ func parseOp(op string) (uint32, error) {
 	case opGreaterEq:
 		return syscall.BPF_JGE | syscall.BPF_K, nil
 	case opLessThan:
-		return syscall.BPF_JLT | syscall.BPF_K, nil
+		return unix.BPF_JLT | syscall.BPF_K, nil
 	case opLessEq:
-		return syscall.BPF_JLE | syscall.BPF_K, nil
+		return unix.BPF_JLE | syscall.BPF_K, nil
 	case opMaskedEqual:
 		return syscall.BPF_JEQ | syscall.BPF_K, nil
 	case opMaskedNotEq:

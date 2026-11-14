@@ -190,7 +190,7 @@ func CheckTCP(check *HealthCheck, containerIP string) (bool, string, error) {
 		return false, "", fmt.Errorf("invalid port: %d", check.Port)
 	}
 
-	addr := fmt.Sprintf("%s:%d", containerIP, check.Port)
+	addr := net.JoinHostPort(containerIP, strconv.Itoa(check.Port))
 
 	conn, err := net.DialTimeout("tcp", addr, check.Timeout)
 	if err != nil {

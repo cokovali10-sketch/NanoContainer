@@ -150,7 +150,6 @@ func (c *Client) ReadPump() {
 	}()
 
 	c.conn.SetReadDeadline(time.Now().Add(pongWait))
-	c.conn.SetReadLimit(maxMessageSize)
 
 	for {
 		frame, err := readFrame(c.conn)

@@ -4,7 +4,8 @@ package security
 
 import (
 	"fmt"
-	"syscall"
+
+	"golang.org/x/sys/unix"
 )
 
 // Linux capabilities (from include/uapi/linux/capability.h)
@@ -135,11 +136,11 @@ func ApplyCapabilities(caps *ContainerCapabilities) error {
 
 // DropCapability drops a specific capability from the bounding set.
 func DropCapability(cap int) error {
-	_, _, errno := syscall.Syscall(
-		syscall.SYS_PRCTL,
+	_, _, errno := unix.Syscall6(
+		unix.SYS_PRCTL,
 		uintptr(PR_CAPBSET_DROP),
 		uintptr(cap),
-		0, 0, 0,
+		0, 0, 0, 0,
 	)
 	if errno != 0 {
 		return fmt.Errorf("failed to drop capability %d: %v", cap, errno)
@@ -150,14 +151,14 @@ func DropCapability(cap int) error {
 // AddCapability raises a capability in the effective/permitted sets.
 func AddCapability(cap int) error {
 	// Use capset to set the capability in the effective set.
-	var hdr syscall.CapUserHeader
-	var data [2]syscall.CapUserData
+	var hdr unix.CapUserHeader
+	var data [2]unix.CapUserData
 
-	hdr.Version = syscall.LINUX_CAPABILITY_VERSION_3
+	hdr.Version = unix.LINUX_CAPABILITY_VERSION_3
 	hdr.Pid = 0
 
 	// Get current capabilities
-	if err := syscall.Capget(&hdr, &data[0]); err != nil {
+	if err := unix.Capget(&hdr, &data[0]); err != nil {
 		return fmt.Errorf("failed to get capabilities: %w", err)
 	}
 
@@ -174,7 +175,7 @@ func AddCapability(cap int) error {
 		}
 	}
 
-	if err := syscall.Capset(&hdr, &data[0]); err != nil {
+	if err := unix.Capset(&hdr, &data[0]); err != nil {
 		return fmt.Errorf("failed to set capability %d: %w", cap, err)
 	}
 
@@ -183,13 +184,13 @@ func AddCapability(cap int) error {
 
 // HasCapability checks whether a capability is currently set in the effective set.
 func HasCapability(cap int) (bool, error) {
-	var hdr syscall.CapUserHeader
-	var data [2]syscall.CapUserData
+	var hdr unix.CapUserHeader
+	var data [2]unix.CapUserData
 
-	hdr.Version = syscall.LINUX_CAPABILITY_VERSION_3
+	hdr.Version = unix.LINUX_CAPABILITY_VERSION_3
 	hdr.Pid = 0
 
-	if err := syscall.Capget(&hdr, &data[0]); err != nil {
+	if err := unix.Capget(&hdr, &data[0]); err != nil {
 		return false, fmt.Errorf("failed to get capabilities: %w", err)
 	}
 
@@ -209,23 +210,23 @@ func HasCapability(cap int) (bool, error) {
 // SetAmbient sets a capability in the ambient set using prctl.
 func SetAmbient(cap int) error {
 	// First check if capability is in the bounding set
-	_, _, errno := syscall.Syscall(
-		syscall.SYS_PRCTL,
+	_, _, errno := unix.Syscall6(
+		unix.SYS_PRCTL,
 		uintptr(PR_CAPBSET_READ),
 		uintptr(cap),
-		0, 0, 0,
+		0, 0, 0, 0,
 	)
 	if errno != 0 {
 		return fmt.Errorf("capability %d not in bounding set: %v", cap, errno)
 	}
 
 	// Raise the capability in ambient set
-	_, _, errno = syscall.Syscall(
-		syscall.SYS_PRCTL,
+	_, _, errno = unix.Syscall6(
+		unix.SYS_PRCTL,
 		uintptr(PR_AMBIENT),
 		uintptr(PR_CAP_AMBIENT_RAISE),
 		uintptr(cap),
-		0, 0,
+		0, 0, 0,
 	)
 	if errno != 0 {
 		return fmt.Errorf("failed to set ambient capability %d: %v", cap, errno)
@@ -238,12 +239,12 @@ func SetAmbient(cap int) error {
 func ClearAmbientCapabilities() error {
 	// Drop all ambient capabilities by lowering each one from 0 to 31.
 	for i := 0; i < 32; i++ {
-		_, _, errno := syscall.Syscall(
-			syscall.SYS_PRCTL,
+		_, _, errno := unix.Syscall6(
+			unix.SYS_PRCTL,
 			uintptr(PR_AMBIENT),
 			uintptr(PR_CAP_AMBIENT_LOWER),
 			uintptr(i),
-			0, 0,
+			0, 0, 0,
 		)
 		// Ignore errors for capabilities that aren't set.
 		_ = errno
