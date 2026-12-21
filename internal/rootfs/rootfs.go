@@ -104,6 +104,8 @@ func extractTarGz(tarPath, dest string) error {
 	}
 	defer gz.Close()
 
+	cleanDest := filepath.Clean(dest)
+
 	tr := tar.NewReader(gz)
 	for {
 		hdr, err := tr.Next()
@@ -114,7 +116,13 @@ func extractTarGz(tarPath, dest string) error {
 			return fmt.Errorf("read tar: %w", err)
 		}
 
-		target := filepath.Join(dest, hdr.Name)
+		if filepath.IsAbs(hdr.Name) {
+			return fmt.Errorf("invalid tar entry path (absolute): %s", hdr.Name)
+		}
+		target := filepath.Join(cleanDest, hdr.Name)
+		if target != cleanDest && !strings.HasPrefix(target, cleanDest+string(os.PathSeparator)) {
+			return fmt.Errorf("invalid tar entry path (escapes dest): %s", hdr.Name)
+		}
 		if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
 			return fmt.Errorf("mkdir: %w", err)
 		}

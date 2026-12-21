@@ -157,7 +157,7 @@ func (s *Server) handleCreateContainer(w http.ResponseWriter, r *http.Request) {
 		Memory  int64             `json:"mem_limit"`
 		Labels  map[string]string `json:"labels"`
 	}
-	if err := parseJSON(r, &req); err != nil {
+	if err := parseJSON(w, r, &req); err != nil {
 		jsonError(w, http.StatusBadRequest, fmt.Sprintf("invalid request: %v", err))
 		return
 	}
@@ -335,7 +335,7 @@ func (s *Server) handlePullImage(w http.ResponseWriter, r *http.Request) {
 		Name string `json:"name"`
 		URL  string `json:"url"`
 	}
-	if err := parseJSON(r, &req); err != nil {
+	if err := parseJSON(w, r, &req); err != nil {
 		jsonError(w, http.StatusBadRequest, fmt.Sprintf("invalid request: %v", err))
 		return
 	}
@@ -366,7 +366,7 @@ func (s *Server) handleBuildImage(w http.ResponseWriter, r *http.Request) {
 		Tags       []string          `json:"tags"`
 		BuildArgs  map[string]string `json:"build_args"`
 	}
-	if err := parseJSON(r, &req); err != nil {
+	if err := parseJSON(w, r, &req); err != nil {
 		jsonError(w, http.StatusBadRequest, fmt.Sprintf("invalid request: %v", err))
 		return
 	}
@@ -501,7 +501,7 @@ func (s *Server) handleComposeDeploy(w http.ResponseWriter, r *http.Request) {
 		Name     string                   `json:"name"`
 		Services []map[string]interface{} `json:"services"`
 	}
-	if err := parseJSON(r, &req); err != nil {
+	if err := parseJSON(w, r, &req); err != nil {
 		jsonError(w, http.StatusBadRequest, fmt.Sprintf("invalid request: %v", err))
 		return
 	}
@@ -637,7 +637,8 @@ func jsonError(w http.ResponseWriter, status int, msg string) {
 	})
 }
 
-func parseJSON(r *http.Request, v interface{}) error {
+func parseJSON(w http.ResponseWriter, r *http.Request, v interface{}) error {
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 	decoder := json.NewDecoder(r.Body)
 	return decoder.Decode(v)
 }

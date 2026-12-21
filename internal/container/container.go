@@ -3,12 +3,12 @@
 package container
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
-	"math/rand"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"time"
 
 	"github.com/cokovali10-sketch/NanoContainer/internal/config"
 	"github.com/cokovali10-sketch/NanoContainer/internal/network"
@@ -30,13 +30,11 @@ type Container struct {
 }
 
 func GenerateID() string {
-	r := rand.New(rand.NewSource(time.Now().UnixNano()))
-	const chars = "0123456789abcdef"
-	b := make([]byte, 12)
-	for i := range b {
-		b[i] = chars[r.Intn(len(chars))]
+	b := make([]byte, 6)
+	if _, err := rand.Read(b); err != nil {
+		return "000000000000"
 	}
-	return string(b)
+	return hex.EncodeToString(b)
 }
 
 func Create(name, image string, command []string, cpuQuota, memLimit int64, cfg config.Config) (*Container, error) {
