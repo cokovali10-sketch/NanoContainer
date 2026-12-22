@@ -11,6 +11,7 @@
   <img src="https://img.shields.io/badge/Code-12000%2B%20lines-brightgreen?style=for-the-badge" alt="Lines"/>
   <img src="https://img.shields.io/badge/Modules-55-blueviolet?style=for-the-badge" alt="Modules"/>
   <img src="https://img.shields.io/badge/Features-20+-ff6b6b?style=for-the-badge" alt="Features"/>
+  <img src="https://github.com/cokovali10-sketch/NanoContainer/actions/workflows/ci.yml/badge.svg" alt="CI"/>
 </p>
 
 <h1 align="center">NanoContainer</h1>
