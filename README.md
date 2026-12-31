@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f172a,50:38bdf8,100:a78bfa&height=160&section=header&text=NanoContainer&fontSize=48&fontColor=ffffff&fontAlignY=38&animation=fadeIn" alt="header" />
+<img src="assets/hero.svg" alt="NanoContainer" width="100%" />
 
 </div>
 
